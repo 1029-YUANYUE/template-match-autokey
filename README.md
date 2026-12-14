@@ -1,162 +1,121 @@
-# 图像识别自动按键脚本
+﻿# Template Match AutoKey
 
-基于 OpenCV 模板匹配的自动化按键工具，通过识别屏幕上的特定图案自动触发键盘操作。
+**Real-time screen recognition and automatic triggering** powered by OpenCV template matching.
 
-## 功能特点
+A lightweight Python tool that watches a region of the screen, recognizes known UI templates with multi-template matching, and issues keyboard actions when a template is matched.
 
-- 🚀 **高速截图**：使用 mss 库，比 pyautogui 快 5~10 倍
-- 🎯 **多模板匹配**：一次截图匹配所有模板，效率更高
-- ⚡ **图像降采样**：可调节识别速度与精度的平衡
-- ⌨️ **多种按键模式**：支持单键、多键组合、长按等模式
-- 📊 **计数机制**：支持特定图案触发次数统计与连锁反应
+> Replace this placeholder with a ~5 second demo GIF: show the recognition boxes locking onto the target while the key is triggered.
+>
+> `![demo](docs/demo.gif)`
 
-## 快速开始
+## How it works
 
-### 环境要求
+1. **Grab screen** — `mss` captures the detection region in milliseconds.
+2. **Downscale** — the frame is scaled (e.g. 0.5x) to balance speed and accuracy.
+3. **Match** — every template in `templates/` is matched in a single pass with multi-template OpenCV matching.
+4. **Decide** — matches above each template's confidence threshold (`thresh`) trigger the configured action; optional counters add limited-time sequences.
+5. **Execute** — `pyautogui` dispatches a single key, a key sequence, or a held key with the configured `press_time` and `click_interval`.
 
-- Python 3.7 或更高版本
+## Performance notes
+
+Ordered by real-world impact:
+
+1. **Downscale factor** — lowering `SCALE_FACTOR` (0.5 → 0.3) gives the largest speedup; raise it back to 0.75–1.0 when recognition accuracy matters more.
+2. **Narrow the detection area** — shrinking `DETECT_AREA` cuts the pixels processed every frame.
+3. **Template count** — keep only the templates you actually need; matching cost scales partly with the number of templates.
+4. **Threshold tuning** — a well-chosen `thresh` avoids wasted work on weak candidates.
+
+Screenshot capture uses `mss`, roughly 5–10x faster than the `pyautogui` screenshot API on typical Windows setups.
+
+## Limitations
+
+- **Scale sensitivity** — template matching degrades quickly when the on-screen target is resized; re-capture templates if display resolution or UI scale changes.
+- **Rotation sensitivity** — matching is translation-only (no rotation invariance); a rotated target will not match.
+- **Visual changes break templates** — theme changes, skins, or updated icons require new templates.
+- **Background/similarity ambiguity** — visually similar regions can produce false positives; raise `thresh` or narrow the detection area.
+- **Single-screen assumption** — the detection region must cover where the target appears (multi-monitor setups may need coordinate adjustment).
+
+## Usage boundaries
+
+Use the tool only where automatic key input is permitted. In games or other applications, follow the relevant terms of service. You are responsible for how you use it.
+
+## Quick start
+
+### Requirements
+
+- Python 3.7+
 - Windows / macOS / Linux
 
-### 一键启动（推荐）
+### Windows
 
-#### Windows 用户
-直接双击 `启动.bat` 即可自动检查环境并运行。
+Double-click `启动.bat` — it checks the environment and launches the tool.
 
-#### macOS / Linux 用户
+### macOS / Linux
+
 ```bash
 chmod +x 启动.sh
 ./启动.sh
 ```
 
-### 手动安装
+### Manual
 
-1. 安装依赖：
 ```bash
 pip install -r requirements.txt
-```
-
-2. 将模板图片放入 `templates` 文件夹
-
-3. 运行程序：
-```bash
 python main.py
 ```
 
-## 目录结构
+Put template images into `templates/`, then run `python main.py`.
 
-```
-auto-key-press/
-├── main.py              # 主程序
-├── requirements.txt     # 依赖列表
-├── 启动.bat             # Windows 一键启动
-├── 启动.sh              # Linux/Mac 一键启动
-├── README.md            # 使用说明
-└── templates/           # 模板图片文件夹
-    ├── c5.png
-    ├── c3.png
-    ├── t4.png
-    └── ...
-```
+## Configuration
 
-## 配置说明
+All configuration lives at the top of `main.py`:
 
-所有配置都在 `main.py` 文件的顶部，可根据需要修改：
-
-### 检测区域
 ```python
-DETECT_AREA = (0, 0, 1000, 700)  # (左, 上, 右, 下)
+DETECT_AREA = (0, 0, 1000, 700)      # (left, top, right, bottom)
+SCALE_FACTOR = 0.5                   # downscale ratio; 0.5 is a good default
+DETECT_INTERVAL = 0.001              # main-loop interval in seconds
+I_PRESS_THRESHOLD = 3                # long-press count before extra action
+TARGET34_ESC_THRESHOLD = 10          # counter before F5 is pressed
 ```
 
-### 降采样比例
-```python
-SCALE_FACTOR = 0.5  # 0.5 = 缩小一半，速度提升约4倍
-# 识别率下降可调回 0.75 或 1.0
-```
+### Template entries
 
-### 检测间隔
-```python
-DETECT_INTERVAL = 0.001  # 主循环检测间隔（秒）
-```
-
-### 模板配置
-每个模板的配置格式：
 ```python
 {
-    "template_path": "图片文件名.png",  # 模板图片文件名（放在templates文件夹）
-    "key": "y",                          # 触发的按键（可以是字符串或列表）
-    "press_time": 0.1,                   # 按键持续时间（秒）
-    "thresh": 0.7,                       # 匹配置信度阈值（0~1，越高越严格）
-    "click_times": 5,                    # 点击次数
-    "click_interval": 0.05               # 每次点击间隔（秒）
+    "template_path": "target7.png",  # file name in templates/
+    "key": "shiftleft",              # a key or a list of keys
+    "press_time": 2.75,              # hold duration in seconds
+    "thresh": 0.7,                   # match confidence (0..1)
+    "click_times": 5,                # number of presses
+    "click_interval": 0.05           # delay between presses
 }
 ```
 
-#### 按键类型说明
+### Key modes
 
-1. **单键短按**：
-```python
-{"template_path": "c5.png", "key": "y", "press_time": 0.1, ...}
-```
+- **Single key:** `{"key": "y", "press_time": 0.1, ...}`
+- **Key sequence:** `{"key": ["k", "f", "l"], ...}`
+- **Long press:** `press_time > 0.1` triggers a held key, e.g. `{"key": "shiftleft", "press_time": 2.75, ...}`
 
-2. **多键组合**（按顺序依次按下）：
-```python
-{"template_path": "c3.png", "key": ["k", "f", "l"], ...}
-```
+## Counters
 
-3. **长按**（press_time > 0.1 时触发）：
-```python
-{"template_path": "target7.png", "key": "shiftleft", "press_time": 2.75, ...}
-```
+- **`i` long-press counter** — after `I_PRESS_THRESHOLD` consecutive long presses of `i`, `y` is pressed automatically.
+- **`target34` counter** — after `TARGET34_ESC_THRESHOLD` triggers of `esc` on `target34.png`, `F5` is pressed.
 
-## 特殊功能
+## FAQ
 
-### i 键长按计数
-连续长按 `i` 键达到指定次数后，会自动按下 `y` 键：
-```python
-I_PRESS_THRESHOLD = 3  # 长按3次后触发
-```
+- **No reaction on start** — check that every template referenced in `main.py` exists in `templates/` with an exact file-name match.
+- **Too many false triggers** — raise `thresh` (e.g. 0.7 → 0.85), raise `SCALE_FACTOR`, and re-check templates against the current screen.
+- **Too slow** — lower `SCALE_FACTOR`, shrink `DETECT_AREA`, and remove unused templates.
+- **Stop the program** — press `Ctrl + C` in the terminal.
 
-### target34 计数机制
-`target34.png` 触发 `esc` 键达到指定次数后，会自动按下 `F5`：
-```python
-TARGET34_ESC_THRESHOLD = 10  # 触发10次后按F5
-```
+## Notes
 
-## 性能优化建议
+1. Template file names must match the `template_path` values exactly.
+2. Every template must be placed under `templates/`.
+3. `DETECT_AREA` must cover where the target appears.
+4. Respect the terms of service of any application you use this with.
 
-1. **调整降采样比例**：识别速度不够快时，降低 `SCALE_FACTOR`（如 0.5 → 0.3）
-2. **缩小检测区域**：只检测需要的屏幕区域，修改 `DETECT_AREA`
-3. **减少模板数量**：只保留必要的模板图片
-4. **调整阈值**：适当降低 `thresh` 可减少匹配计算量
+## License
 
-## 常见问题
-
-### Q: 程序启动后没有反应？
-A: 检查模板图片是否都放在 `templates` 文件夹中，且文件名与配置一致。
-
-### Q: 识别不准确/误触发？
-A: 
-- 提高模板的 `thresh` 阈值（如 0.7 → 0.85）
-- 提高 `SCALE_FACTOR` 降采样比例（如 0.5 → 0.75）
-- 确保模板图片清晰且与屏幕上的图案一致
-
-### Q: 程序运行太慢？
-A:
-- 降低 `SCALE_FACTOR` 降采样比例
-- 缩小 `DETECT_AREA` 检测区域
-- 减少模板数量
-
-### Q: 如何停止程序？
-A: 按 `Ctrl + C` 即可停止程序。
-
-## 注意事项
-
-⚠️ **使用前请确保：**
-1. 模板图片文件名与配置中的 `template_path` 完全一致
-2. 所有模板图片都放在 `templates` 文件夹中
-3. 检测区域 `DETECT_AREA` 覆盖了目标图案出现的位置
-4. 在游戏或应用中使用时，请遵守相关服务条款
-
-## 停止程序
-
-在运行窗口中按 **Ctrl + C** 即可停止程序。
+MIT — see [LICENSE](LICENSE).
