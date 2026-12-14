@@ -1,0 +1,46 @@
+模板图片文件夹
+================
+
+请将所有模板图片（PNG格式）放入此文件夹。
+
+需要的模板图片列表：
+- c5.png
+- c3.png
+- t4.png
+- target2.png
+- T6.png
+- c6.png
+- T7.png
+- c1.png
+- target3.png
+- target39.png
+- target40.png
+- target4.png
+- A5.png
+- A8.png
+- A10.png
+- A9.png
+- target5.png
+- target8.png
+- target6.png
+- target22.png
+- target7.png
+- target12.png
+- target9.png
+- target24.png
+- target28.png
+- target25.png
+- target13.png
+- target21.png
+- target23.png
+- target26.png
+- target27.png
+- target29.png
+- target30.png
+- target34.png
+
+注意：
+1. 文件名必须与上面完全一致（区分大小写）
+2. 图片格式必须是 PNG
+3. 图片内容要与屏幕上需要识别的图案完全一致
+4. 缺少的图片会被自动跳过，但会影响对应功能
